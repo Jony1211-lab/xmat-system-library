@@ -1,0 +1,4 @@
+interface:
+  display_name: "XMAT 系统库维护"
+  short_description: "维护 XMAT 库包、配置类型和 ST 指令，核对 C 与动态库布局"
+  default_prompt: "使用 $xmat-system-library 检查并维护当前 XMAT 系统库的配置、ST 指令和动态库接口。"
