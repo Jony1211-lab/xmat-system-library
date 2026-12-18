@@ -15,12 +15,11 @@
 
 ## 只改注释、初始值、隐藏或入口
 
-以下示例仅在需要对应改动时使用。将 JSON 保存为 `$WORK/edits.json`。
+示例修改配置成员的注释。按目标库替换类型名和成员名后，将 JSON 保存为 `$WORK/edits.json`。
 
 ```json
 [
-  {"type":"MB_OPTION","member":"ErrorClear","field":"Comment","value":"通信出错时清除接收数据"},
-  {"type":"Modbus_Master","member":"_async","field":"Attribute","value":"attribute 'hide'"}
+  {"type":"PumpConfig","member":"Enabled","field":"Comment","value":"启用水泵"}
 ]
 ```
 
@@ -30,7 +29,7 @@ python3 "$SK/scripts/xmatlib.py" "$PKG" --edit "$WORK/edits.json" --out "$WORK/e
 
 - 成员可改 `Comment`、`InitialValue`、`Attribute`。值用字符串，初始值采用目标 IEC 字面量。工具检查同名类型引用缓存，遇到不同的覆盖值会停下。再检查 `CommentOverrides` 和 `InitialValueDrafts`。
 - 不写 `member` 时可改 `TypeComment`、`TypeAttribute`、`ExternalSoFilePath`、`ExternalSoFunctionName`。改入口还要验证所有目标平台的函数签名。修改绑定不会复制 SO。
-- 隐藏使用 `attribute 'hide'`，无花括号。成员还要同步 `AttributeObject.RawText` 和 `IsHidden`。不要批量改写范围外的历史属性。保护过的 POU 通过原编辑器修改。
+- 隐藏使用 `attribute 'hide'`，无花括号。成员还要同步 `AttributeObject.RawText` 和 `IsHidden`。保护过的 POU 通过原编辑器修改。
 - 工具以独占方式写新文件。遇到节点不能逐字节定位、复杂属性、已存在的输出文件等情况，检查原因并换用同版 IDE。不能直接全局字符串替换。
 
 ## 补齐或调整配置
@@ -44,16 +43,16 @@ python3 "$SK/scripts/config_types.py" "$PKG" --apply "$WORK/config.json" --out "
 python3 "$SK/scripts/config_types.py" "$WORK/config.xmatclib" > "$WORK/actual.json"
 ```
 
-清单根字段为 `library`、`folder`、`types`。每个类型给出 `group`、`kind`、`base`、`comment`、`rows`。Struct 的 base 取真实 ParentID，Enum 填底层类型，Union 留空。成员行顺序就是布局顺序。下例只展示一个条目，合并到原清单后使用。
+清单根字段为 `library`、`folder`、`types`。每个类型给出 `group`、`kind`、`base`、`comment`、`rows`。Struct 的 base 取同类样本的 ParentID，Enum 填底层类型，Union 留空。成员行顺序就是布局顺序。下例展示无基类结构的一个条目。
 
 ```json
 {
-  "example_config_t": {
-    "group":"SerialConfig",
+  "PumpConfig": {
+    "group":"Devices",
     "kind":"Struct",
-    "base":"{7AC5A710-3012-46EA-A458-9FC241A8C361}",
-    "comment":"串口配置",
-    "rows":[["enable","BOOL","使能","FALSE"],["name","ARRAY[0..15] OF BYTE","名称",null]]
+    "base":"",
+    "comment":"水泵配置",
+    "rows":[["Enabled","BOOL","使能","FALSE"]]
   }
 }
 ```
@@ -62,10 +61,10 @@ Enum 行的第二列是十进制字符串值，后两列为注释和 null。Unio
 
 ## 新建或修改指令
 
-1. 在 `CommandDataType` 或目标库对应目录确认依赖类型。新 FB 先由 IDE 建同种类、同继承关系的样例，保留访问权限、保护、POU 元数据和所有关联。创建独立对象要更新节点 ID、类型 ID、成员 ID、源标题、类名和外部入口，清理模板的断点与私有初始化痕迹。
+1. 在目标库中确认指令依赖的数据类型。新 FB 先由 IDE 建同种类、同继承关系的样例，保留访问权限、保护、POU 元数据和所有关联。创建独立对象要更新节点 ID、类型 ID、成员 ID、源标题、类名和外部入口，清理模板的断点与私有初始化痕迹。
 2. `FBMetaObject → CurrentPOUFbTypeInfo → _memberCollection → _members` 是声明。按 `UIMemberIndex` 审核，原 XML 的物理顺序可能不同。逐行核对 `MemberCategory`、类型、地址、初始值、必填、网络公开、保持、常量、隐式标记和注释。内部状态用隐藏 `VAR`，布局照 C。
 3. 查看 `SourceObject`。对于真正的 ST 实现，核对 `STSource.Title/TextSource`、局部声明、调用依赖、标记和断点，使用 IDE 重编。外部功能块的源正文可以为空，核对 `ExternalSoFilePath`、`ExternalSoFunctionName`、`IsExternalSoRuntimeProvided` 以及平台文件节点。避免把外部函数改写成空 ST 实现。
-4. 只在确认 C 末尾增加普通标量状态时，可复用同包的空白标量成员，示例见 [Modbus 实例](modbus.md)。变更中间字段或参数方向时应重新核对后续全部偏移。
+4. 在 C 结构末尾增加标量状态时，可用 `xmatlib.append_private` 复用同包同类型的空白标量成员作为模板。变更中间字段或参数方向时应重新核对后续全部偏移。
 
 ## 更换二进制与交付
 

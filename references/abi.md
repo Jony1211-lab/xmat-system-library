@@ -19,9 +19,9 @@
 4. 工具不会验证同宽不同语义、指针指向、所有类型编号、函数原型、全部成员缓存、运行时提供的符号、ST 逻辑、实际 IDE 内存布局或线程安全。位域、特殊打包、32 位、非标准传参需用专门探针。缺少证据时标记未验证。
 5. 在隔离工程真正测试。导入后看配置类型是否按预期隐藏，公开指令是否可用，填写必选参数、编译链接，观察单次触发与重复触发、断开、错误复位、重新启动。异步传参保持缓冲区有效到完成或取消。检查设备配置和状态数组的实际提供方，避免同时定义同名全局符号。
 
-## 迁移到其他系统库
+## 创建 ABI 对照表
 
-先从新库导出同类样本，核实基类 ID、描述符和目标架构。另建 JSON 对照表，勿改内置 Modbus 基线去迎合另一个库。下例为假设的最小项目，真实名称均从导出和 C 侧读取。
+每个库的对照表随项目维护。用上位机导出的库名和类型名匹配 C 头文件中的类型与函数。以下示例假设库名为 `PumpLib`，配置结构为 `PumpConfig`，功能块为 `PumpStart`。替换为目标库的定义后保存为 `profile.json`。
 
 ```json
 {
@@ -40,6 +40,6 @@
 - 先跑原包留基线，再用同样的对照表跑预览包，最后对比新增和消失的异常。若新接口已确认变化，更新副本中的对照项并记录依据。
 
 ```bash
-python3 "$SK/scripts/check_abi.py" "$PKG" "$WORK/profile.json" --so so/Linux_X64/libPump_x86_64.so
-python3 "$SK/scripts/check_abi.py" "$PKG" "$WORK/profile.json" --object "$WORK/layout.o"
+python3 "$SK/scripts/check_abi.py" "$PKG" profile.json --so so/Linux_X64/libPump_x86_64.so
+python3 "$SK/scripts/check_abi.py" "$PKG" profile.json --object "$WORK/layout.o"
 ```
